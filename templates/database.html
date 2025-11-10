@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>کوئری جی پی تی - مدیریت پایگاه داده</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">مدیریت پایگاه داده</h1>
+            <div class="flex justify-center space-x-4">
+                <a href="/" class="text-blue-500 hover:text-blue-700">
+                    <i class="fas fa-arrow-right ml-1"></i>بازگشت به پرس‌وجو
+                </a>
+                <a href="/settings" class="text-blue-500 hover:text-blue-700">
+                    <i class="fas fa-cog ml-1"></i>تنظیمات
+                </a>
+            </div>
+        </header>
+
+        <div class="max-w-3xl mx-auto">
+            <!-- Reset Database Section -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-exclamation-triangle text-red-500 ml-2"></i>
+                    <h2 class="text-xl font-semibold">بازنشانی پایگاه داده</h2>
+                </div>
+
+                <div class="mb-4">
+                    <p class="text-gray-600 mb-4">اگر با خطاهای ساختاری مواجه شدید، ابتدا پایگاه داده را بازنشانی کنید.</p>
+                    <button
+                        onclick="resetDatabase()"
+                        class="bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-6 rounded-md transition duration-300"
+                    >
+                        بازنشانی پایگاه داده
+                    </button>
+                </div>
+
+                <div id="reset-message" class="hidden p-4 rounded-md"></div>
+            </div>
+
+            <!-- Upload SQL File Section -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-file-upload text-blue-500 ml-2"></i>
+                    <h2 class="text-xl font-semibold">آپلود فایل SQL</h2>
+                </div>
+
+                <div class="mb-4">
+                    <p class="text-gray-600 mb-4">فایل SQL خود را آپلود کنید تا ساختار پایگاه داده شما ایجاد شود.</p>
+
+                    <form id="upload-form" enctype="multipart/form-data">
+                        <div class="flex items-center">
+                            <input
+                                type="file"
+                                id="sql-file"
+                                name="sql_file"
+                                accept=".sql"
+                                class="hidden"
+                            >
+                            <label
+                                for="sql-file"
+                                class="flex-1 p-3 border border-gray-300 rounded-md cursor-pointer text-center"
+                            >
+                                <i class="fas fa-cloud-upload-alt text-2xl text-gray-400 mb-2"></i>
+                                <p class="text-gray-600">فایل SQL را انتخاب کنید</p>
+                            </label>
+                            <button
+                                type="button"
+                                onclick="uploadSQLFile()"
+                                class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-6 rounded-md transition duration-300 mr-2"
+                            >
+                                آپلود
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="upload-message" class="hidden p-4 rounded-md"></div>
+            </div>
+
+            <!-- Paste SQL Text Section -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-paste text-green-500 ml-2"></i>
+                    <h2 class="text-xl font-semibold">پیست کردن متن SQL</h2>
+                </div>
+
+                <div class="mb-4">
+                    <p class="text-gray-600 mb-4">متن SQL خود را در زیر وارد کنید تا ساختار پایگاه داده شما ایجاد شود.</p>
+
+                    <textarea
+                        id="sql-text"
+                        class="w-full h-32 p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="متن SQL خود را اینجا وارد کنید..."
+                    ></textarea>
+                </div>
+
+                <div class="flex justify-end">
+                    <button
+                        onclick="executeSQLText()"
+                        class="bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-6 rounded-md transition duration-300"
+                    >
+                        اجرای SQL
+                    </button>
+                </div>
+
+                <div id="sql-text-message" class="hidden mt-4 p-4 rounded-md"></div>
+            </div>
+
+            <!-- Database Schema Section -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-database text-purple-500 ml-2"></i>
+                    <h2 class="text-xl font-semibold">ساختار پایگاه داده</h2>
+                </div>
+
+                <div id="schema-container" class="bg-gray-50 p-4 rounded-md">
+                    <p class="text-gray-600">در حال بارگذاری ساختار...</p>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-16 text-center text-gray-500 text-sm">
+            <p>کوئری جی پی تی - تبدیل کننده زبان طبیعی به SQL</p>
+            <p class="mt-2">توسعه‌دهنده: علی جهانی</p>
+        </footer>
+    </div>
+
+    <script>
+        // Load database schema
+        async function loadSchema() {
+            try {
+                const response = await fetch('/schema');
+                const schema = await response.json();
+
+                let schemaHTML = '<pre class="text-sm text-right">';
+                for (const [tableName, columns] of Object.entries(schema)) {
+                    schemaHTML += `<span class="font-bold text-blue-600">${tableName}</span>\n`;
+                    columns.forEach(column => {
+                        schemaHTML += `  ${column.name} (${column.type})\n`;
+                    });
+                    schemaHTML += '\n';
+                }
+                schemaHTML += '</pre>';
+
+                document.getElementById('schema-container').innerHTML = schemaHTML;
+            } catch (error) {
+                document.getElementById('schema-container').innerHTML =
+                    '<p class="text-red-500 text-center">خطا در بارگذاری ساختار: ' + error.message + '</p>';
+            }
+        }
+
+        // Reset database
+        async function resetDatabase() {
+            try {
+                const response = await fetch('/reset_database', {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage(data.success, 'success', 'reset-message');
+                    // Reload schema after successful reset
+                    loadSchema();
+                } else {
+                    showMessage(data.error, 'error', 'reset-message');
+                }
+            } catch (error) {
+                showMessage('خطا در بازنشانی پایگاه داده: ' + error.message, 'error', 'reset-message');
+            }
+        }
+
+        // Upload SQL file
+        async function uploadSQLFile() {
+            const fileInput = document.getElementById('sql-file');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showMessage('لطفاً یک فایل انتخاب کنید', 'error', 'upload-message');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('sql_file', file);
+
+            try {
+                const response = await fetch('/upload_sql', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage(data.success, 'success', 'upload-message');
+                    // Reload schema after successful upload
+                    loadSchema();
+                } else {
+                    showMessage(data.error, 'error', 'upload-message');
+                }
+            } catch (error) {
+                showMessage('خطا در آپلود فایل: ' + error.message, 'error', 'upload-message');
+            }
+        }
+
+        // Execute SQL text
+        async function executeSQLText() {
+            const sqlText = document.getElementById('sql-text').value.trim();
+
+            if (!sqlText) {
+                showMessage('لطفاً متن SQL را وارد کنید', 'error', 'sql-text-message');
+                return;
+            }
+
+            try {
+                const response = await fetch('/execute_sql_text', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ sql_text: sqlText })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage(data.success, 'success', 'sql-text-message');
+                    // Reload schema after successful execution
+                    loadSchema();
+                    // Clear the textarea
+                    document.getElementById('sql-text').value = '';
+                } else {
+                    showMessage(data.error, 'error', 'sql-text-message');
+                }
+            } catch (error) {
+                showMessage('خطا در اجرای SQL: ' + error.message, 'error', 'sql-text-message');
+            }
+        }
+
+        // Show message
+        function showMessage(message, type, elementId) {
+            const messageDiv = document.getElementById(elementId);
+            messageDiv.classList.remove('hidden');
+
+            if (type === 'success') {
+                messageDiv.classList.remove('bg-red-100', 'text-red-700');
+                messageDiv.classList.add('bg-green-100', 'text-green-700');
+            } else {
+                messageDiv.classList.remove('bg-green-100', 'text-green-700');
+                messageDiv.classList.add('bg-red-100', 'text-red-700');
+            }
+
+            messageDiv.textContent = message;
+        }
+
+        // Load schema when page loads
+        document.addEventListener('DOMContentLoaded', loadSchema);
+    </script>
+</body>
+</html>

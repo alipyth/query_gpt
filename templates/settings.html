@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>کوئری جی پی تی - تنظیمات</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">تنظیمات کوئری جی پی تی</h1>
+            <a href="/" class="text-blue-500 hover:text-blue-700">
+                <i class="fas fa-arrow-right ml-1"></i>بازگشت به پرس‌وجو
+            </a>
+        </header>
+
+        <div class="max-w-2xl mx-auto">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center mb-6">
+                    <i class="fas fa-cog text-blue-500 ml-2 text-xl"></i>
+                    <h2 class="text-2xl font-semibold">پیکربندی API</h2>
+                </div>
+
+                <form id="settings-form">
+                    <div class="mb-6">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="provider">
+                            ارائه‌دهنده
+                        </label>
+                        <select
+                            id="provider"
+                            class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                            <option value="ollama">Ollama (محلی)</option>
+                            <option value="openai">OpenAI</option>
+                            <option value="openrouter">OpenRouter</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="model">
+                            نام مدل
+                        </label>
+                        <input
+                            type="text"
+                            id="model"
+                            class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder="مثال: llama3، gpt-3.5-turbo، mistralai/mistral-7b-instruct"
+                        >
+                        <p class="mt-2 text-sm text-gray-500">
+                            برای Ollama: نام مدل را وارد کنید (مثال: llama3)<br>
+                            برای OpenAI: نام مدل را وارد کنید (مثال: gpt-3.5-turbo)<br>
+                            برای OpenRouter: نام مدل را وارد کنید (مثال: mistralai/mistral-7b-instruct)
+                        </p>
+                    </div>
+
+                    <div class="mb-6" id="api-key-container">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="api-key">
+                            کلید API
+                        </label>
+                        <input
+                            type="password"
+                            id="api-key"
+                            class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder="کلید API خود را وارد کنید"
+                        >
+                        <p class="mt-2 text-sm text-gray-500">
+                            برای OpenAI و OpenRouter الزامی است. برای Ollama نیازی نیست.
+                        </p>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button
+                            type="button"
+                            onclick="saveSettings()"
+                            class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-6 rounded-md transition duration-300"
+                        >
+                            ذخیره تنظیمات
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6 mt-8">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-database text-green-500 ml-2 text-xl"></i>
+                    <h2 class="text-2xl font-semibold">ساختار پایگاه داده</h2>
+                </div>
+
+                <div id="schema-container" class="bg-gray-50 p-4 rounded-md">
+                    <p class="text-gray-600">در حال بارگذاری ساختار...</p>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-16 text-center text-gray-500 text-sm">
+            <p>کوئری جی پی تی - تبدیل کننده زبان طبیعی به SQL</p>
+            <p class="mt-2">توسعه‌دهنده: علی جهانی</p>
+        </footer>
+    </div>
+
+    <script>
+        // Load settings from localStorage
+        const settings = JSON.parse(localStorage.getItem('querygpt_settings')) || {
+            provider: 'ollama',
+            apiKey: '',
+            model: 'llama3'
+        };
+
+        // Populate form with saved settings
+        document.getElementById('provider').value = settings.provider;
+        document.getElementById('model').value = settings.model;
+        document.getElementById('api-key').value = settings.apiKey;
+
+        // Toggle API key visibility based on provider
+        document.getElementById('provider').addEventListener('change', function() {
+            const provider = this.value;
+            const apiKeyContainer = document.getElementById('api-key-container');
+
+            if (provider === 'ollama') {
+                apiKeyContainer.style.display = 'none';
+            } else {
+                apiKeyContainer.style.display = 'block';
+            }
+        });
+
+        // Trigger change event to set initial state
+        document.getElementById('provider').dispatchEvent(new Event('change'));
+
+        // Save settings to localStorage
+        function saveSettings() {
+            const provider = document.getElementById('provider').value;
+            const model = document.getElementById('model').value;
+            const apiKey = document.getElementById('api-key').value;
+
+            if (!model) {
+                alert('لطفاً نام مدل را وارد کنید');
+                return;
+            }
+
+            if (provider !== 'ollama' && !apiKey) {
+                alert('لطفاً کلید API را برای ' + provider + ' وارد کنید');
+                return;
+            }
+
+            const newSettings = {
+                provider: provider,
+                apiKey: apiKey,
+                model: model
+            };
+
+            localStorage.setItem('querygpt_settings', JSON.stringify(newSettings));
+            alert('تنظیمات با موفقیت ذخیره شد!');
+        }
+
+        // Load database schema
+        async function loadSchema() {
+            try {
+                const response = await fetch('/schema');
+                const schema = await response.json();
+
+                let schemaHTML = '<pre class="text-sm text-right">';
+                for (const [tableName, columns] of Object.entries(schema)) {
+                    schemaHTML += `<span class="font-bold text-blue-600">${tableName}</span>\n`;
+                    columns.forEach(column => {
+                        schemaHTML += `  ${column.name} (${column.type})\n`;
+                    });
+                    schemaHTML += '\n';
+                }
+                schemaHTML += '</pre>';
+
+                document.getElementById('schema-container').innerHTML = schemaHTML;
+            } catch (error) {
+                document.getElementById('schema-container').innerHTML =
+                    '<p class="text-red-500 text-center">خطا در بارگذاری ساختار: ' + error.message + '</p>';
+            }
+        }
+
+        // Load schema when page loads
+        document.addEventListener('DOMContentLoaded', loadSchema);
+    </script>
+</body>
+</html>

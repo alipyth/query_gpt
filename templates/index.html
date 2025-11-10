@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>کوئری جی پی تی - تبدیل زبان طبیعی به SQL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">کوئری جی پی تی</h1>
+            <p class="text-gray-600">تبدیل کننده زبان طبیعی به SQL</p>
+            <div class="mt-4 flex justify-center space-x-4">
+                <a href="/settings" class="text-blue-500 hover:text-blue-700">
+                    <i class="fas fa-cog ml-1"></i>تنظیمات
+                </a>
+                <a href="/database" class="text-blue-500 hover:text-blue-700">
+                    <i class="fas fa-database ml-1"></i>پایگاه داده
+                </a>
+            </div>
+        </header>
+
+        <div class="max-w-3xl mx-auto">
+            <!-- Query Input Section -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-search text-blue-500 ml-2"></i>
+                    <h2 class="text-xl font-semibold">پرسش خود را بپرسید</h2>
+                </div>
+
+                <div class="mb-4">
+                    <textarea
+                        id="query-input"
+                        class="w-full h-24 p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="مثال: چند سفر دیروز در سیاتل انجام شد؟"
+                    ></textarea>
+                </div>
+
+                <div class="flex justify-between items-center">
+                    <div class="text-sm text-gray-500">
+                        <span>مثال‌ها:</span>
+                        <button onclick="setExample('چند سفر دیروز انجام شد؟')" class="mr-2 text-blue-500 hover:underline">سفرهای دیروز</button>,
+                        <button onclick="setExample('میانگین امتیاز رانندگان چقدر است؟')" class="mr-1 text-blue-500 hover:underline">میانگین امتیاز</button>,
+                        <button onclick="setExample('تمام شهرهای موجود در پایگاه داده را نمایش بده')" class="mr-1 text-blue-500 hover:underline">تمام شهرها</button>
+                    </div>
+                    <button
+                        id="submit-btn"
+                        onclick="submitQuery()"
+                        class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-6 rounded-md transition duration-300"
+                    >
+                        تولید SQL
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results-container" class="hidden">
+                <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                    <div class="flex items-center mb-4">
+                        <i class="fas fa-code text-green-500 ml-2"></i>
+                        <h2 class="text-xl font-semibold">SQL تولید شده</h2>
+                    </div>
+
+                    <div class="mb-4">
+                        <pre id="sql-output" class="bg-gray-800 text-green-400 p-4 rounded-md overflow-x-auto text-right"></pre>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center mb-4">
+                        <i class="fas fa-table text-purple-500 ml-2"></i>
+                        <h2 class="text-xl font-semibold">نتایج پرس‌وجو</h2>
+                    </div>
+
+                    <div id="results-table" class="overflow-x-auto">
+                        <!-- Results will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loading" class="hidden text-center py-8">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-4"></div>
+                <p class="text-gray-600">در حال تولید پرس‌وجو SQL...</p>
+            </div>
+        </div>
+
+        <footer class="mt-16 text-center text-gray-500 text-sm">
+            <p>کوئری جی پی تی - تبدیل کننده زبان طبیعی به SQL</p>
+            <p class="mt-2">توسعه‌دهنده: علی جهانی</p>
+        </footer>
+    </div>
+
+    <script>
+        // Load settings from localStorage
+        const settings = JSON.parse(localStorage.getItem('querygpt_settings')) || {
+            provider: 'ollama',
+            apiKey: '',
+            model: 'llama3'
+        };
+
+        function setExample(query) {
+            document.getElementById('query-input').value = query;
+        }
+
+        async function submitQuery() {
+            const queryInput = document.getElementById('query-input');
+            const query = queryInput.value.trim();
+
+            if (!query) {
+                alert('لطفاً یک پرسش وارد کنید');
+                return;
+            }
+
+            // Show loading indicator
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('results-container').classList.add('hidden');
+
+            try {
+                const response = await fetch('/query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        provider: settings.provider,
+                        api_key: settings.apiKey,
+                        model: settings.model
+                    })
+                });
+
+                const data = await response.json();
+
+                // Hide loading indicator
+                document.getElementById('loading').classList.add('hidden');
+
+                if (data.error) {
+                    alert('خطا: ' + data.error);
+                    return;
+                }
+
+                // Display results
+                document.getElementById('sql-output').textContent = data.sql;
+
+                // Render results table
+                renderResultsTable(data.results);
+
+                // Show results container
+                document.getElementById('results-container').classList.remove('hidden');
+            } catch (error) {
+                // Hide loading indicator
+                document.getElementById('loading').classList.add('hidden');
+                alert('خطا در ارسال پرسش: ' + error.message);
+            }
+        }
+
+        function renderResultsTable(results) {
+            const tableContainer = document.getElementById('results-table');
+
+            if (!results || results.length === 0) {
+                tableContainer.innerHTML = '<p class="text-gray-500 text-center">نتیجه‌ای یافت نشد</p>';
+                return;
+            }
+
+            // Check if results contain an error
+            if (results.error) {
+                tableContainer.innerHTML = `<p class="text-red-500 text-center">خطا در اجرای پرس‌وجو: ${results.error}</p>`;
+                return;
+            }
+
+            // Create table
+            let tableHTML = '<table class="min-w-full divide-y divide-gray-200">';
+
+            // Table header
+            const columns = Object.keys(results[0]);
+            tableHTML += '<thead class="bg-gray-50"><tr>';
+            columns.forEach(column => {
+                tableHTML += `<th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">${column}</th>`;
+            });
+            tableHTML += '</tr></thead>';
+
+            // Table body
+            tableHTML += '<tbody class="bg-white divide-y divide-gray-200">';
+            results.forEach(row => {
+                tableHTML += '<tr>';
+                columns.forEach(column => {
+                    tableHTML += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">${row[column]}</td>`;
+                });
+                tableHTML += '</tr>';
+            });
+            tableHTML += '</tbody></table>';
+
+            tableContainer.innerHTML = tableHTML;
+        }
+
+        // Allow submitting query with Enter key
+        document.getElementById('query-input').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitQuery();
+            }
+        });
+    </script>
+</body>
+</html>
